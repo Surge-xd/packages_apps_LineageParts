@@ -5,12 +5,9 @@
 
 package org.lineageos.lineageparts.health;
 
-import static lineageos.health.HealthInterface.MODE_AUTO;
 import static lineageos.health.HealthInterface.MODE_LIMIT;
-import static lineageos.health.HealthInterface.MODE_MANUAL;
 
 import android.content.Context;
-import android.content.res.Resources;
 import android.os.Bundle;
 import android.util.ArraySet;
 import android.view.Menu;
@@ -30,10 +27,7 @@ import org.lineageos.lineageparts.SettingsPreferenceFragment;
 import org.lineageos.lineageparts.search.BaseSearchIndexProvider;
 import org.lineageos.lineageparts.search.Searchable;
 
-import java.lang.reflect.Array;
-import java.util.Arrays;
 import java.util.Set;
-import java.util.stream.Stream;
 
 public class ChargingControlSettings extends SettingsPreferenceFragment implements
         Preference.OnPreferenceChangeListener, Searchable {
@@ -42,14 +36,10 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
     private static final String CHARGING_CONTROL_PREF = "charging_control";
     private static final String CHARGING_CONTROL_ENABLED_PREF = "charging_control_enabled";
     private static final String CHARGING_CONTROL_MODE_PREF = "charging_control_mode";
-    private static final String CHARGING_CONTROL_START_TIME_PREF = "charging_control_start_time";
-    private static final String CHARGING_CONTROL_TARGET_TIME_PREF = "charging_control_target_time";
     private static final String CHARGING_CONTROL_LIMIT_PREF = "charging_control_charging_limit";
 
     private LineageSystemSettingMainSwitchPreference mChargingControlEnabledPref;
     private LineageSystemSettingListPreference mChargingControlModePref;
-    private StartTimePreference mChargingControlStartTimePref;
-    private TargetTimePreference mChargingControlTargetTimePref;
     private ChargingLimitPreference mChargingControlLimitPref;
 
     private HealthInterface mHealthInterface;
@@ -59,8 +49,6 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
     @Override
     public void onActivityCreated(final Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
-
-        final Resources res = getResources();
 
         addPreferencesFromResource(R.xml.charging_control_settings);
         requireActivity().getActionBar().setTitle(R.string.charging_control_title);
@@ -73,22 +61,7 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
         mChargingControlEnabledPref.setOnPreferenceChangeListener(this);
         mChargingControlModePref = prefSet.findPreference(CHARGING_CONTROL_MODE_PREF);
         mChargingControlModePref.setOnPreferenceChangeListener(this);
-        mChargingControlStartTimePref = prefSet.findPreference(CHARGING_CONTROL_START_TIME_PREF);
-        mChargingControlTargetTimePref = prefSet.findPreference(CHARGING_CONTROL_TARGET_TIME_PREF);
         mChargingControlLimitPref = prefSet.findPreference(CHARGING_CONTROL_LIMIT_PREF);
-
-        if (mChargingControlLimitPref != null) {
-            if (mHealthInterface.allowFineGrainedSettings()) {
-                mChargingControlModePref.setEntries(concatStringArrays(
-                        mChargingControlModePref.getEntries(),
-                        res.getStringArray(
-                                R.array.charging_control_mode_entries_fine_grained_control)));
-                mChargingControlModePref.setEntryValues(concatStringArrays(
-                        mChargingControlModePref.getEntryValues(),
-                        res.getStringArray(
-                                R.array.charging_control_mode_values_fine_grained_control)));
-            }
-        }
 
         setHasOptionsMenu(true);
 
@@ -109,19 +82,13 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
         }
 
         if (mChargingControlModePref != null) {
-            final int chargingControlMode = mHealthInterface.getMode();
+            int chargingControlMode = mHealthInterface.getMode();
+            if (chargingControlMode != MODE_LIMIT) {
+                mHealthInterface.setMode(MODE_LIMIT);
+                chargingControlMode = MODE_LIMIT;
+            }
             mChargingControlModePref.setValue(Integer.toString(chargingControlMode));
-            refreshUi();
-        }
-
-        if (mChargingControlStartTimePref != null) {
-            mChargingControlStartTimePref.setValue(
-                    mChargingControlStartTimePref.getTimeSetting());
-        }
-
-        if (mChargingControlTargetTimePref != null) {
-            mChargingControlTargetTimePref.setValue(
-                    mChargingControlTargetTimePref.getTimeSetting());
+            refreshUi(chargingControlMode);
         }
 
         if (mChargingControlLimitPref != null) {
@@ -131,48 +98,23 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
     }
 
     private void refreshUi() {
-        final int chargingControlMode = mHealthInterface.getMode();
-
+        int chargingControlMode = mHealthInterface.getMode();
+        if (chargingControlMode != MODE_LIMIT) {
+            mHealthInterface.setMode(MODE_LIMIT);
+            chargingControlMode = MODE_LIMIT;
+        }
         refreshUi(chargingControlMode);
     }
 
     private void refreshUi(final int chargingControlMode) {
-        String summary = null;
-        boolean isChargingControlStartTimePrefVisible = false;
-        boolean isChargingControlTargetTimePrefVisible = false;
-        boolean isChargingControlLimitPrefVisible = false;
-
-        final Resources res = getResources();
-
-        switch (chargingControlMode) {
-            case MODE_AUTO:
-                summary = res.getString(R.string.charging_control_mode_auto_summary);
-                break;
-            case MODE_MANUAL:
-                summary = res.getString(R.string.charging_control_mode_custom_summary);
-                isChargingControlStartTimePrefVisible = true;
-                isChargingControlTargetTimePrefVisible = true;
-                break;
-            case MODE_LIMIT:
-                summary = res.getString(R.string.charging_control_mode_limit_summary);
-                isChargingControlLimitPrefVisible = true;
-                break;
-            default:
-                return;
+        if (chargingControlMode != MODE_LIMIT) {
+            return;
         }
 
-        mChargingControlModePref.setSummary(summary);
-
-        if (mChargingControlStartTimePref != null) {
-            mChargingControlStartTimePref.setVisible(isChargingControlStartTimePrefVisible);
-        }
-
-        if (mChargingControlTargetTimePref != null) {
-            mChargingControlTargetTimePref.setVisible(isChargingControlTargetTimePrefVisible);
-        }
-
+        mChargingControlModePref.setSummary(
+                getString(R.string.charging_control_mode_limit_summary));
         if (mChargingControlLimitPref != null) {
-            mChargingControlLimitPref.setVisible(isChargingControlLimitPrefVisible);
+            mChargingControlLimitPref.setVisible(true);
         }
     }
 
@@ -200,21 +142,20 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
             mHealthInterface.setEnabled((Boolean) objValue);
         } else if (preference == mChargingControlModePref) {
             final int chargingControlMode = Integer.parseInt((String) objValue);
-            mHealthInterface.setMode(chargingControlMode);
-            refreshUi(chargingControlMode);
+            if (chargingControlMode != MODE_LIMIT) {
+                return false;
+            }
+            mHealthInterface.setMode(MODE_LIMIT);
+            refreshUi(MODE_LIMIT);
         }
         return true;
     }
 
     private void resetToDefaults() {
         mHealthInterface.reset();
+        mHealthInterface.setMode(MODE_LIMIT);
 
         refreshValues();
-    }
-
-    private CharSequence[] concatStringArrays(CharSequence[] array1, CharSequence[] array2) {
-        return Stream.concat(Arrays.stream(array1), Arrays.stream(array2)).toArray(size ->
-                (CharSequence[]) Array.newInstance(CharSequence.class, size));
     }
 
     public static final SummaryProvider SUMMARY_PROVIDER = (context, key) -> {
@@ -238,8 +179,6 @@ public class ChargingControlSettings extends SettingsPreferenceFragment implemen
                 result.add(CHARGING_CONTROL_PREF);
                 result.add(CHARGING_CONTROL_ENABLED_PREF);
                 result.add(CHARGING_CONTROL_MODE_PREF);
-                result.add(CHARGING_CONTROL_START_TIME_PREF);
-                result.add(CHARGING_CONTROL_TARGET_TIME_PREF);
                 result.add(CHARGING_CONTROL_LIMIT_PREF);
             }
             return result;

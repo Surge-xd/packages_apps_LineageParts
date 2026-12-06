@@ -14,18 +14,8 @@
     <lineageos.preference.LineageSystemSettingListPreference
         android:key="charging_control_mode"
         android:title="@string/charging_control_mode_title"
-        android:entries="@array/charging_control_mode_entries"
-        android:entryValues="@array/charging_control_mode_values"
-        android:dependency="charging_control_enabled" />
-
-    <org.lineageos.lineageparts.health.StartTimePreference
-        android:key="charging_control_start_time"
-        android:title="@string/charging_control_start_time_title"
-        android:dependency="charging_control_enabled" />
-
-    <org.lineageos.lineageparts.health.TargetTimePreference
-        android:key="charging_control_target_time"
-        android:title="@string/charging_control_target_time_title"
+        android:entries="@array/charging_control_mode_entries_fine_grained_control"
+        android:entryValues="@array/charging_control_mode_values_fine_grained_control"
         android:dependency="charging_control_enabled" />
 
     <org.lineageos.lineageparts.health.ChargingLimitPreference
